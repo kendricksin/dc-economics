@@ -134,7 +134,7 @@ export function CompletionRoiChart({ series, hasScenario }: CompletionRoiChartPr
       </div>
 
       <div className="panel__chart">
-        <ResponsiveContainer width="100%" height={300}>
+        <ResponsiveContainer width="100%" height={240}>
           <LineChart data={series} margin={{ top: 10, right: 18, bottom: 6, left: 4 }}>
             <CartesianGrid stroke={colors.grid} vertical={false} />
             <XAxis
@@ -148,7 +148,7 @@ export function CompletionRoiChart({ series, hasScenario }: CompletionRoiChartPr
             <YAxis
               tickLine={false}
               axisLine={false}
-              width={52}
+              width={42}
               tickMargin={6}
               tickFormatter={(v: number) => `${v}%`}
             />

@@ -123,14 +123,14 @@ export function CashFlowChart({ flows }: CashFlowChartProps) {
           <span className="legend__item">
             <span
               className="legend__mark"
-              style={{ background: colors.shell, height: 10, width: 10, borderRadius: 2 }}
+              style={{ background: colors.shell, height: 8, width: 8, borderRadius: 2 }}
             />
             {t("legend.shellProvider")}
           </span>
           <span className="legend__item">
             <span
               className="legend__mark"
-              style={{ background: colors.csp, height: 10, width: 10, borderRadius: 2 }}
+              style={{ background: colors.csp, height: 8, width: 8, borderRadius: 2 }}
             />
             {t("legend.csp")}
           </span>
@@ -138,7 +138,7 @@ export function CashFlowChart({ flows }: CashFlowChartProps) {
       </div>
 
       <div className="panel__chart">
-        <ResponsiveContainer width="100%" height={240}>
+        <ResponsiveContainer width="100%" height={192}>
           <BarChart data={data} margin={{ top: 8, right: 18, bottom: 6, left: 4 }} barGap={2}>
             <CartesianGrid stroke={colors.grid} vertical={false} />
             <XAxis
@@ -152,7 +152,7 @@ export function CashFlowChart({ flows }: CashFlowChartProps) {
             <YAxis
               tickLine={false}
               axisLine={false}
-              width={52}
+              width={42}
               tickMargin={6}
               tickFormatter={(v: number) =>
                 Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}B` : `${v}`
@@ -165,12 +165,12 @@ export function CashFlowChart({ flows }: CashFlowChartProps) {
                 <CfTooltip data={data} colors={colors} labels={tooltipLabels} />
               }
             />
-            <Bar dataKey="shellNetCashFlow" fill={colors.shell} radius={[3, 3, 0, 0]} maxBarSize={22}>
+            <Bar dataKey="shellNetCashFlow" fill={colors.shell} radius={[3, 3, 0, 0]} maxBarSize={18}>
               {data.map((d) => (
                 <Cell key={d.label} fill={colors.shell} />
               ))}
             </Bar>
-            <Bar dataKey="cspNetCashFlow" fill={colors.csp} radius={[3, 3, 0, 0]} maxBarSize={22}>
+            <Bar dataKey="cspNetCashFlow" fill={colors.csp} radius={[3, 3, 0, 0]} maxBarSize={18}>
               {data.map((d) => (
                 <Cell key={d.label} fill={colors.csp} />
               ))}

@@ -3,3 +3,10 @@ dist
 tsconfig.tsbuildinfo
 *.log
 .DS_Store
+
+# Service-account credentials — never commit
+key.json
+*.key.json
+*-key.json
+gha-creds-*.json
+.gcloudignore

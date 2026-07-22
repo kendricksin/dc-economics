@@ -130,7 +130,7 @@ export function RoiChart({ flows, inputs }: RoiChartProps) {
       </div>
 
       <div className="panel__chart">
-        <ResponsiveContainer width="100%" height={340}>
+        <ResponsiveContainer width="100%" height={272}>
           <LineChart data={rows} margin={{ top: 10, right: 18, bottom: 6, left: 4 }}>
             <CartesianGrid stroke={colors.grid} strokeDasharray="0" vertical={false} />
             <XAxis
@@ -147,7 +147,7 @@ export function RoiChart({ flows, inputs }: RoiChartProps) {
               tickLine={false}
               axisLine={false}
               tickMargin={6}
-              width={52}
+              width={42}
               tickFormatter={(v: number) => `${v}%`}
             />
             {/* Construction period: shaded band from groundbreaking to COD. */}
@@ -161,7 +161,7 @@ export function RoiChart({ flows, inputs }: RoiChartProps) {
                 value: t("chart.ref.construction"),
                 position: "insideTop",
                 fill: colors.inkMuted,
-                fontSize: 11,
+                fontSize: 9,
               }}
             />
             {/* Commercial-operation date — rent & revenue begin. */}
@@ -173,7 +173,7 @@ export function RoiChart({ flows, inputs }: RoiChartProps) {
                 value: t("chart.ref.cod"),
                 position: "insideBottomLeft",
                 fill: colors.inkMuted,
-                fontSize: 11,
+                fontSize: 9,
               }}
             />
             {/* Breakeven reference — emphasized (spec §6.2). */}
@@ -193,7 +193,7 @@ export function RoiChart({ flows, inputs }: RoiChartProps) {
                 value: t("chart.ref.leaseExpiry"),
                 position: "insideTopRight",
                 fill: colors.inkMuted,
-                fontSize: 11,
+                fontSize: 9,
               }}
             />
             <Tooltip

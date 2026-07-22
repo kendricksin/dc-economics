@@ -7,6 +7,12 @@ Dockerfile
 docker-compose*.yml
 .dockerignore
 DEPLOY.md
+README.md
 spec.md
+deploy.sh
 .vscode
 .DS_Store
+
+# Never let credentials into the build context
+key.json
+*-key.json
