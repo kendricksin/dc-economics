@@ -63,7 +63,7 @@ export const reportEn: ReportCopy = {
       <p>
         The shell provider&rsquo;s model is almost boringly simple, and that&rsquo;s the
         point. Build the shell for a fixed cost per megawatt, then collect escalating rent
-        for 15+ years:
+        for a decade or more:
       </p>
       <p className="formula">
         shell net cash flow(t) = base rent × capacity × (1 + escalator)
@@ -74,10 +74,10 @@ export const reportEn: ReportCopy = {
         couple of years to build, and the provider carries that capital the whole time
         earning nothing — the <strong>construction period</strong> is a real drag on its
         return, and the model shades it explicitly. At the default assumptions —
-        50&nbsp;MW, an <span className="tnum">$11M/MW</span> shell, a 24-month build, and{" "}
-        <span className="tnum">$1.7M/MW/yr</span> rent — that&rsquo;s a{" "}
-        <strong>$550M</strong> outlay that sits idle until the commercial-operation date
-        (COD), then earns <strong>$85M</strong> of first-year rent rising 2% annually.
+        50&nbsp;MW, a <span className="tnum">$9M/MW</span> shell, a 24-month build, and{" "}
+        <span className="tnum">$1.8M/MW/yr</span> rent — that&rsquo;s a{" "}
+        <strong>$450M</strong> outlay that sits idle until the commercial-operation date
+        (COD), then earns <strong>$90M</strong> of first-year rent rising 2% annually.
         After COD the return curve is a straight, predictable climb; the open questions
         are how long the build takes, how long the lease runs, and what happens when it
         ends.
@@ -153,8 +153,10 @@ export const reportEn: ReportCopy = {
     <>
       <p>
         Two things to watch. First, the <strong>zero line</strong> is breakeven — the year
-        each party has earned back its own capital. The shell provider usually crosses it
-        first and smoothly; the CSP crosses later and in fits. Second, the{" "}
+        each party has earned back its own capital. Which side crosses first is purely an
+        artifact of the assumptions — at the defaults the CSP gets there sooner, carried
+        by platform margin, then hands ground back at every refresh, while the shell
+        provider climbs slower but unbroken. Second, the{" "}
         <strong>sawtooth</strong> in the CSP&rsquo;s cash-flow bars is the refresh cycle —
         each downward spike is a hardware replacement that resets its climb.
       </p>
@@ -206,7 +208,7 @@ export const reportEn: ReportCopy = {
       <p>
         Toggle <strong>Post-lease behavior</strong> in the model to compare the two. For
         the provider, extension is almost pure upside on a fully-depreciated asset; for
-        the CSP it depends entirely on whether year-15 compute still sells.
+        the CSP it depends entirely on whether year-10 compute still sells.
       </p>
     </>
   ),

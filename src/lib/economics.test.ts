@@ -27,7 +27,7 @@ describe("cash-flow structure & base-case hand-calc (12-month build => COD at ye
   it("row 0 is groundbreaking: shell commits capex, CSP nothing yet", () => {
     expect(flows[0].year).toBe(0);
     expect(flows[0].phase).toBe("construction");
-    expect(flows[0].shellCapexOutlay).toBe(-550); // 11 * 50
+    expect(flows[0].shellCapexOutlay).toBe(-450); // 9 * 50
     expect(flows[0].cspCapexOutlay).toBe(0);
     expect(flows[0].shellROIPct).toBeCloseTo(-100, 6);
   });
@@ -44,16 +44,16 @@ describe("cash-flow structure & base-case hand-calc (12-month build => COD at ye
   it("operating year 1: rent un-escalated, platform layered on infra", () => {
     const y1 = op(flows, 1);
     expect(y1.year).toBeCloseTo(2, 6); // C + 1
-    expect(y1.shellRevenue).toBeCloseTo(85, 6); // 1.7 * 50
-    expect(y1.cspRevenue).toBeCloseTo(300, 6); // 6 * 50
-    expect(y1.cspPlatformRevenue).toBeCloseTo(600, 6); // 200% of infra
-    expect(y1.cspOpex).toBeCloseTo(90, 6); // 30% of infra
-    expect(y1.cspRentPaid).toBeCloseTo(85, 6);
-    expect(y1.cspNetCashFlow).toBeCloseTo(300 + 600 - 90 - 85, 6);
+    expect(y1.shellRevenue).toBeCloseTo(90, 6); // 1.8 * 50
+    expect(y1.cspRevenue).toBeCloseTo(175, 6); // 3.5 * 50
+    expect(y1.cspPlatformRevenue).toBeCloseTo(350, 6); // 200% of infra
+    expect(y1.cspOpex).toBeCloseTo(52.5, 6); // 30% of infra
+    expect(y1.cspRentPaid).toBeCloseTo(90, 6);
+    expect(y1.cspNetCashFlow).toBeCloseTo(175 + 350 - 52.5 - 90, 6);
   });
 
   it("operating year 2 applies one escalator step to rent", () => {
-    expect(op(flows, 2).shellRevenue).toBeCloseTo(85 * 1.02, 6);
+    expect(op(flows, 2).shellRevenue).toBeCloseTo(90 * 1.02, 6);
   });
 
   it("cspRentPaid always equals shellRevenue (pass-through)", () => {
@@ -64,7 +64,13 @@ describe("cash-flow structure & base-case hand-calc (12-month build => COD at ye
 describe("refresh capex placement (operating years)", () => {
   it("lands on cycle multiples, inside the lease, and not in the final operating year", () => {
     const flows = computeYearlyCashFlows(
-      base({ constructionMonths: 12, refreshCycleYears: 5, leaseTermYears: 15, horizonYears: 25 }),
+      base({
+        constructionMonths: 12,
+        refreshCycleYears: 5,
+        leaseTermYears: 15,
+        horizonYears: 25,
+        postLeaseScenario: "withdraw",
+      }),
     );
     const refreshYears = flows
       .filter((f) => f.phase === "operations" && f.cspCapexOutlay < 0)
@@ -118,9 +124,9 @@ describe("withdraw vs extend divergence at lease end", () => {
   });
 
   it("extend resets rent +10% off escalated lease-end rent, then re-escalates", () => {
-    const rentAtLeaseEnd = 85 * Math.pow(1.02, 14);
+    const rentAtLeaseEnd = 90 * Math.pow(1.02, 14);
     expect(op(extend, 16).shellRevenue).toBeCloseTo(rentAtLeaseEnd * 1.1, 6);
-    expect(op(extend, 16).cspRevenue).toBeCloseTo(300, 6);
+    expect(op(extend, 16).cspRevenue).toBeCloseTo(175, 6);
     expect(op(extend, 17).shellRevenue).toBeCloseTo(rentAtLeaseEnd * 1.1 * 1.02, 6);
   });
 });
@@ -157,8 +163,8 @@ describe("platform revenue", () => {
   it("scales with the % lever; opex tracks only infrastructure revenue", () => {
     const at100 = op(computeYearlyCashFlows(base({ platformRevenuePctOfInfra: 100 })), 1);
     const at300 = op(computeYearlyCashFlows(base({ platformRevenuePctOfInfra: 300 })), 1);
-    expect(at100.cspPlatformRevenue).toBeCloseTo(300, 6);
-    expect(at300.cspPlatformRevenue).toBeCloseTo(900, 6);
+    expect(at100.cspPlatformRevenue).toBeCloseTo(175, 6);
+    expect(at300.cspPlatformRevenue).toBeCloseTo(525, 6);
     expect(at100.cspOpex).toBeCloseTo(at300.cspOpex, 9);
   });
 
@@ -191,8 +197,8 @@ describe("computeSummary", () => {
   it("total capex, annual operating cost, and shell payback", () => {
     const inputs = base();
     const s = computeSummary(inputs, computeYearlyCashFlows(inputs));
-    expect(s.totalCapexM).toBeCloseTo(550 + 1250, 6);
-    expect(s.annualOperatingCostM).toBeCloseTo(90, 6); // 6*50*0.30
+    expect(s.totalCapexM).toBeCloseTo(450 + 1250, 6);
+    expect(s.annualOperatingCostM).toBeCloseTo(52.5, 6); // 3.5*50*0.30
     expect(s.shellPaybackYear).not.toBeNull();
     expect(s.shellPaybackYear!).toBeGreaterThan(0);
   });
@@ -279,6 +285,58 @@ describe("computeCompletionImpact", () => {
     });
     const gaps = impact.series.map((pt) => pt.cspScenarioRoiPct - pt.cspOnTimeRoiPct);
     for (const g of gaps) expect(g).toBeCloseTo(gaps[0], 6);
+  });
+
+  it("on-time breakeven & annualized ROI agree with computeSummary", () => {
+    const inputs = base();
+    const s = computeSummary(inputs, computeYearlyCashFlows(inputs));
+    const impact = computeCompletionImpact(inputs, {
+      completionDeltaMonths: 0,
+      earlyBonusPctPerMonth: 50,
+      latePenaltyPctPerMonth: 75,
+    });
+    // Same quantity reached two different ways — the overlay must not drift
+    // from the headline model when there is no completion variance.
+    expect(impact.onTime.shellBreakevenYears).toBeCloseTo(s.shellPaybackYear!, 6);
+    expect(impact.onTime.cspBreakevenYears).toBeCloseTo(s.cspPaybackYear!, 6);
+    expect(impact.onTime.shellAnnualizedRoiAtLeaseEndPct).toBeCloseTo(
+      s.shellAnnualizedROIAtLeaseEndPct,
+      6,
+    );
+    expect(impact.onTime.cspAnnualizedRoiAtLeaseEndPct).toBeCloseTo(
+      s.cspAnnualizedROIAtLeaseEndPct,
+      6,
+    );
+  });
+
+  it("early delivery pulls breakeven in and lifts annualized return", () => {
+    const c = { earlyBonusPctPerMonth: 0, latePenaltyPctPerMonth: 0 };
+    const impact = computeCompletionImpact(base(), { ...c, completionDeltaMonths: -6 });
+    expect(impact.scenario.shellBreakevenYears!).toBeLessThan(
+      impact.onTime.shellBreakevenYears!,
+    );
+    expect(impact.scenario.shellAnnualizedRoiAtLeaseEndPct).toBeGreaterThan(
+      impact.onTime.shellAnnualizedRoiAtLeaseEndPct,
+    );
+  });
+
+  it("late delivery pushes breakeven out and drags annualized return down", () => {
+    const c = { earlyBonusPctPerMonth: 0, latePenaltyPctPerMonth: 0 };
+    const impact = computeCompletionImpact(base(), { ...c, completionDeltaMonths: 9 });
+    expect(impact.scenario.shellBreakevenYears!).toBeGreaterThan(
+      impact.onTime.shellBreakevenYears!,
+    );
+    expect(impact.scenario.shellAnnualizedRoiAtLeaseEndPct).toBeLessThan(
+      impact.onTime.shellAnnualizedRoiAtLeaseEndPct,
+    );
+  });
+
+  it("breakeven is null when cumulative never turns positive", () => {
+    const impact = computeCompletionImpact(
+      base({ baseRentPerMW: 0.5, horizonYears: 10, rentEscalatorPct: 0 }),
+      { completionDeltaMonths: 0, earlyBonusPctPerMonth: 0, latePenaltyPctPerMonth: 0 },
+    );
+    expect(impact.onTime.shellBreakevenYears).toBeNull();
   });
 
   it("penalty transfer scales linearly with months late", () => {

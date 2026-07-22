@@ -6,7 +6,7 @@ import {
   type ProjectInputs,
 } from "../lib/economics";
 import { useThemeColors } from "../lib/useThemeColors";
-import { fmtMoneyM, fmtPct, fmtSignedPts } from "../lib/format";
+import { fmtMoneyM, fmtPct, fmtYearValue } from "../lib/format";
 import { Slider } from "./Slider";
 import { CompletionRoiChart } from "./CompletionRoiChart";
 import { useI18n } from "../i18n";
@@ -29,42 +29,58 @@ function deltaClass(v: number): string {
   return "delta-flat";
 }
 
-/** One party's on-time vs scenario 5-year ROI, with the delta. */
-function Roi5Card({
+interface Metric {
+  label: string;
+  onTime: string;
+  scenario: string;
+  /** Signed change, already oriented so that positive = better for the party. */
+  direction: number;
+}
+
+/**
+ * One party's on-time vs scenario figures. Three metrics side by side rather
+ * than one, because completion timing moves them in different ways: the ROI
+ * level shifts with the cash transfer, while the annualized figure and the
+ * breakeven date also move because COD itself slides in calendar time.
+ */
+function PartyCard({
   party,
   swatch,
   variant,
-  onTime,
-  scenario,
+  metrics,
 }: {
   party: string;
   swatch: string;
   variant: "shell" | "csp";
-  onTime: number;
-  scenario: number;
+  metrics: Metric[];
 }) {
   const { t } = useI18n();
-  const delta = scenario - onTime;
   return (
     <div className={`roi5-card roi5-card--${variant}`}>
       <p className="roi5-card__party">
         <span className="swatch" style={{ background: swatch }} />
         {party}
       </p>
-      <div className="roi5-row">
-        <span className="roi5-row__k">{t("roi5.onTime")}</span>
-        <span className="roi5-row__v">{fmtPct(onTime, 1)}</span>
-      </div>
-      <div className="roi5-row">
-        <span className="roi5-row__k">{t("roi5.scenario")}</span>
-        <span className="roi5-row__v">{fmtPct(scenario, 1)}</span>
-      </div>
-      <div className="roi5-delta">
-        <span className="roi5-row__k">{t("roi5.delta")}</span>
-        <span className={`roi5-delta__v ${deltaClass(delta)}`}>
-          {fmtSignedPts(delta, t("unit.pts"))}
-        </span>
-      </div>
+      <table className="roi5-table">
+        <thead>
+          <tr>
+            <th scope="col">
+              <span className="sr-only">{t("roi5.metric")}</span>
+            </th>
+            <th scope="col">{t("roi5.col.onTime")}</th>
+            <th scope="col">{t("roi5.col.scenario")}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {metrics.map((m) => (
+            <tr key={m.label}>
+              <th scope="row">{m.label}</th>
+              <td className="tnum">{m.onTime}</td>
+              <td className={`tnum ${deltaClass(m.direction)}`}>{m.scenario}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }
@@ -80,6 +96,32 @@ export function CompletionSection({ inputs }: CompletionSectionProps) {
   const isEarly = c.completionDeltaMonths < 0;
   const isLate = c.completionDeltaMonths > 0;
   const tl = timingLabel(c.completionDeltaMonths, t);
+
+  /** A metric where a higher number is the better outcome. */
+  const metric = (
+    label: string,
+    onTime: number,
+    scenario: number,
+    fmt: (v: number) => string,
+  ): Metric => ({
+    label,
+    onTime: fmt(onTime),
+    scenario: fmt(scenario),
+    direction: scenario - onTime,
+  });
+
+  /** Breakeven: earlier is better, so the direction is inverted. Unreached
+   *  breakeven has no number to compare, and reads as neutral. */
+  const yearsMetric = (
+    label: string,
+    onTime: number | null,
+    scenario: number | null,
+  ): Metric => ({
+    label,
+    onTime: onTime === null ? "—" : fmtYearValue(onTime),
+    scenario: scenario === null ? "—" : fmtYearValue(scenario),
+    direction: onTime === null || scenario === null ? 0 : onTime - scenario,
+  });
 
   // Plain-language transfer readout, authored per language in `report.*.tsx`.
   const transfer = (() => {
@@ -177,19 +219,53 @@ export function CompletionSection({ inputs }: CompletionSectionProps) {
 
         <div className="output">
           <div className="roi5">
-            <Roi5Card
+            <PartyCard
               party={t("legend.shellProvider")}
               variant="shell"
               swatch={colors.shell}
-              onTime={impact.onTime.shellRoi5yrPct}
-              scenario={impact.scenario.shellRoi5yrPct}
+              metrics={[
+                metric(
+                  t("roi5.metric.roi5"),
+                  impact.onTime.shellRoi5yrPct,
+                  impact.scenario.shellRoi5yrPct,
+                  (v) => fmtPct(v, 1),
+                ),
+                metric(
+                  t("roi5.metric.annualized"),
+                  impact.onTime.shellAnnualizedRoiAtLeaseEndPct,
+                  impact.scenario.shellAnnualizedRoiAtLeaseEndPct,
+                  (v) => `${fmtPct(v, 1)}${t("unit.perYear")}`,
+                ),
+                yearsMetric(
+                  t("roi5.metric.breakeven"),
+                  impact.onTime.shellBreakevenYears,
+                  impact.scenario.shellBreakevenYears,
+                ),
+              ]}
             />
-            <Roi5Card
+            <PartyCard
               party={t("legend.csp")}
               variant="csp"
               swatch={colors.csp}
-              onTime={impact.onTime.cspRoi5yrPct}
-              scenario={impact.scenario.cspRoi5yrPct}
+              metrics={[
+                metric(
+                  t("roi5.metric.roi5"),
+                  impact.onTime.cspRoi5yrPct,
+                  impact.scenario.cspRoi5yrPct,
+                  (v) => fmtPct(v, 1),
+                ),
+                metric(
+                  t("roi5.metric.annualized"),
+                  impact.onTime.cspAnnualizedRoiAtLeaseEndPct,
+                  impact.scenario.cspAnnualizedRoiAtLeaseEndPct,
+                  (v) => `${fmtPct(v, 1)}${t("unit.perYear")}`,
+                ),
+                yearsMetric(
+                  t("roi5.metric.breakeven"),
+                  impact.onTime.cspBreakevenYears,
+                  impact.scenario.cspBreakevenYears,
+                ),
+              ]}
             />
           </div>
 

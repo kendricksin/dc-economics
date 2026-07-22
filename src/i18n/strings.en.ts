@@ -15,6 +15,17 @@ export const en = {
   "nav.theme.dark": "Dark",
   "nav.lang.label": "Language",
 
+  // --- Quick nav ----------------------------------------------------------
+  "nav.onThisPage": "On this page",
+  "nav.interactive": "(interactive model)",
+  "nav.section.01": "The deal structure",
+  "nav.section.02": "How the shell earns",
+  "nav.section.03": "How the CSP earns",
+  "nav.section.04": "The live model",
+  "nav.section.05": "Reading the curves",
+  "nav.section.06": "The completion point",
+  "nav.section.07": "Withdraw vs. extend",
+
   // --- Hero ---------------------------------------------------------------
   "hero.chip.shell": "Shell provider",
   "hero.chip.shellSub": "· owns the shell, collects rent",
@@ -162,9 +173,12 @@ export const en = {
   "completion.penaltyLabel": "Penalty per month late",
   "completion.penaltyHint":
     "Liquidated damages that apply when delivery slips past the target date.",
-  "roi5.onTime": "On-time COD",
-  "roi5.scenario": "This scenario",
-  "roi5.delta": "5-yr ROI change",
+  "roi5.metric": "Metric",
+  "roi5.col.onTime": "On-time",
+  "roi5.col.scenario": "Scenario",
+  "roi5.metric.roi5": "5-yr ROI",
+  "roi5.metric.annualized": "Annualized at lease end",
+  "roi5.metric.breakeven": "Years to breakeven",
 
   // --- Completion ROI chart -----------------------------------------------
   "chart.croi.title": "ROI trajectory after COD",

@@ -10,6 +10,9 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  /* Quick-nav jumps glide rather than teleport; overridden below for users
+     who have asked for reduced motion. */
+  scroll-behavior: smooth;
 }
 
 body {
@@ -54,6 +57,9 @@ a {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
   * {
     animation-duration: 0.001ms !important;
     transition-duration: 0.001ms !important;
@@ -119,22 +125,141 @@ a {
   color: var(--ink);
 }
 
-/* --- Page shell --------------------------------------------------------- */
+/* --- Page shell ---------------------------------------------------------
+   Two columns: a persistent nav rail and the content. Everything inside the
+   content column is flush left rather than centred, so the rail has a stable
+   gutter to live in and the eye keeps one left margin down the whole page. */
 .page {
   max-width: var(--maxw-page);
   margin: 0 auto;
   padding: 0 24px 96px;
+  display: grid;
+  grid-template-columns: var(--quicknav-w) minmax(0, 1fr);
+  column-gap: 44px;
+  /* Deliberately NOT `align-items: start` — the rail must stretch to the full
+     row height so the sticky element inside it has somewhere to travel. */
 }
 
+/* min-width:0 stops the wide chart panels from forcing the column open. */
+.page__content {
+  min-width: 0;
+}
+
+/* Prose runs the full content column so its right edge lines up with the model
+   panels below it — one continuous margin down both sides of the page. */
 .prose {
-  max-width: var(--maxw-prose);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
+}
+
+/* Anchor targets have to clear the sticky header when jumped to. */
+.section,
+.model {
+  scroll-margin-top: 84px;
+}
+
+/* --- Quick nav -----------------------------------------------------------
+   Two elements on purpose: the outer <nav> is a full-height grid item that
+   carries the top spacing, and the inner box is what actually sticks. Making
+   the grid item itself sticky would work only by accident — its top padding
+   would travel with it and push the list down the screen once stuck. */
+.quicknav {
+  padding: 72px 0 24px;
+}
+
+.quicknav__inner {
+  position: sticky;
+  top: 84px;
+  max-height: calc(100vh - 108px);
+  overflow-y: auto;
+}
+
+.quicknav__label {
+  font-family: var(--font-display);
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  margin: 0 0 12px 11px;
+}
+
+.quicknav__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border-left: 1px solid var(--border);
+}
+
+.quicknav__link {
+  display: flex;
+  gap: 9px;
+  padding: 7px 10px 7px 11px;
+  margin-left: -1px;
+  border-left: 2px solid transparent;
+  color: var(--ink-muted);
+  font-size: 0.84rem;
+  line-height: 1.35;
+  text-decoration: none;
+  transition: color 0.15s, border-color 0.15s;
+}
+.quicknav__link:hover {
+  color: var(--ink);
+  border-left-color: var(--border-strong);
+}
+.quicknav__link[aria-current="true"] {
+  color: var(--ink);
+  font-weight: 600;
+  border-left-color: var(--brand-green-ink);
+}
+
+.quicknav__num {
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+  flex: none;
+  padding-top: 1px;
+}
+.quicknav__link[aria-current="true"] .quicknav__num {
+  color: var(--brand-green-ink);
+}
+
+/* Marks the two entries that lead into a live model band. Pushed to the right
+   edge and pinned to the first line, so it holds its place when the label
+   wraps to two lines (which Thai labels do). */
+.quicknav__glyph {
+  flex: none;
+  margin-left: auto;
+  align-self: flex-start;
+  margin-top: 3px;
+  fill: currentColor;
+  opacity: 0.5;
+  transition: opacity 0.15s;
+}
+.quicknav__link:hover .quicknav__glyph {
+  opacity: 0.85;
+}
+.quicknav__link[aria-current="true"] .quicknav__glyph {
+  fill: var(--brand-green-ink);
+  opacity: 1;
+}
+
+/* The rail costs the content column ~252px, so it only earns its place once
+   there is enough width left for the model band to stay comfortably
+   two-column (~950px of content). Below that, drop it and read as one column. */
+@media (max-width: 1250px) {
+  .page {
+    grid-template-columns: minmax(0, 1fr);
+    column-gap: 0;
+  }
+  .quicknav {
+    display: none;
+  }
 }
 
 /* --- Hero --------------------------------------------------------------- */
 .hero {
-  max-width: var(--maxw-prose);
-  margin: 0 auto;
+  max-width: none;
+  margin: 0;
   padding: 72px 0 20px;
 }
 
@@ -805,36 +930,48 @@ table.data-table {
   height: 11px;
   border-radius: 3px;
 }
-.roi5-row {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 5px 0;
+/* Metric | on-time | scenario. The scenario column carries the direction
+   colour, so the reader compares along a row and scans the outcome down one
+   column. */
+.roi5-table {
+  width: 100%;
+  border-collapse: collapse;
 }
-.roi5-row__k {
-  font-size: 0.84rem;
-  color: var(--ink-secondary);
-}
-.roi5-row__v {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+.roi5-table thead th {
+  font-size: 0.7rem;
   font-weight: 600;
-  font-size: 0.98rem;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+  text-align: right;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--border);
 }
-.roi5-delta {
-  margin-top: 8px;
-  padding-top: 10px;
+.roi5-table thead th:first-child {
+  text-align: left;
+}
+.roi5-table tbody th {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--ink-secondary);
+  text-align: left;
+  padding: 7px 10px 7px 0;
+  line-height: 1.3;
+}
+.roi5-table tbody td {
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: right;
+  padding: 7px 0 7px 10px;
+  white-space: nowrap;
+}
+.roi5-table tbody tr + tr th,
+.roi5-table tbody tr + tr td {
   border-top: 1px dashed var(--border);
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
 }
-.roi5-delta__v {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-weight: 700;
-  font-size: 1.05rem;
+/* The on-time column is the reference, not the finding. */
+.roi5-table tbody td:first-of-type {
+  color: var(--ink-muted);
 }
 .delta-up {
   color: var(--good);
@@ -950,8 +1087,8 @@ table.data-table {
 
 /* --- Footer ------------------------------------------------------------- */
 .site-footer {
-  max-width: var(--maxw-prose);
-  margin: 40px auto 0;
+  max-width: none;
+  margin: 40px 0 0;
   padding-top: 22px;
   border-top: 1px solid var(--border);
   font-size: 0.85rem;
@@ -973,8 +1110,8 @@ table.data-table {
    the model does, so this sits between the hero and the first section and is
    deliberately not dismissible. */
 .disclaimer-banner {
-  max-width: var(--maxw-prose);
-  margin: 0 auto 44px;
+  max-width: none;
+  margin: 0 0 44px;
   padding: 16px 20px;
   background: var(--surface-2);
   border: 1px solid var(--border);

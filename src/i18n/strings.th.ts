@@ -17,6 +17,17 @@ export const th: Record<keyof typeof en, string> = {
   "nav.theme.dark": "มืด",
   "nav.lang.label": "ภาษา",
 
+  // --- Quick nav ----------------------------------------------------------
+  "nav.onThisPage": "หัวข้อในหน้านี้",
+  "nav.interactive": "(แบบจำลองโต้ตอบได้)",
+  "nav.section.01": "โครงสร้างของดีล",
+  "nav.section.02": "อาคารทำเงินอย่างไร",
+  "nav.section.03": "CSP ทำเงินอย่างไร",
+  "nav.section.04": "แบบจำลองสด",
+  "nav.section.05": "อ่านเส้นกราฟ",
+  "nav.section.06": "จุดสร้างเสร็จ",
+  "nav.section.07": "ยุติหรือต่อสัญญา",
+
   // --- Hero ---------------------------------------------------------------
   "hero.chip.shell": "ผู้พัฒนาอาคาร",
   "hero.chip.shellSub": "· เป็นเจ้าของอาคาร เก็บค่าเช่า",
@@ -164,9 +175,12 @@ export const th: Record<keyof typeof en, string> = {
   "completion.penaltyLabel": "ค่าปรับต่อเดือนที่ล่าช้า",
   "completion.penaltyHint":
     "ค่าเสียหายที่ตกลงกันไว้ล่วงหน้า ใช้เมื่อส่งมอบเลยกำหนดเดิม",
-  "roi5.onTime": "ส่งมอบตรงกำหนด",
-  "roi5.scenario": "สถานการณ์นี้",
-  "roi5.delta": "ผลตอบแทน 5 ปีเปลี่ยนไป",
+  "roi5.metric": "ตัวชี้วัด",
+  "roi5.col.onTime": "ตรงกำหนด",
+  "roi5.col.scenario": "สถานการณ์นี้",
+  "roi5.metric.roi5": "ผลตอบแทน 5 ปี",
+  "roi5.metric.annualized": "ผลตอบแทนต่อปี ณ สิ้นสัญญา",
+  "roi5.metric.breakeven": "ปีที่คืนทุน",
 
   // --- Completion ROI chart -----------------------------------------------
   "chart.croi.title": "เส้นทางผลตอบแทนหลัง COD",

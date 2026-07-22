@@ -344,6 +344,12 @@ export interface CompletionInputs {
 export interface PartyRoiPair {
   shellRoi5yrPct: number;
   cspRoi5yrPct: number;
+  /** Cumulative ROI ÷ calendar years from groundbreaking to lease end. */
+  shellAnnualizedRoiAtLeaseEndPct: number;
+  cspAnnualizedRoiAtLeaseEndPct: number;
+  /** Calendar years from groundbreaking to cumulative ≥ 0; null = never. */
+  shellBreakevenYears: number | null;
+  cspBreakevenYears: number | null;
 }
 
 /** Cumulative ROI at one operating-year milestone, on-time vs. the completion scenario. */
@@ -384,6 +390,52 @@ function fiveYearCumulative(
 }
 
 /**
+ * Cumulative net cash flow at the end of operating year `k`, falling back to the
+ * last operating row when the horizon stops short of it.
+ */
+function cumulativeAtOperatingYear(
+  flows: YearlyCashFlow[],
+  k: number,
+  pick: (f: YearlyCashFlow) => number,
+): number {
+  const opRows = flows.filter((f) => f.phase === "operations");
+  if (opRows.length === 0) return pick(flows[flows.length - 1]);
+  const row = opRows.find((f) => f.operatingYear === k) ?? opRows[opRows.length - 1];
+  return pick(row);
+}
+
+/**
+ * Operating years after COD until cumulative cash flow first reaches zero, with
+ * the completion level-shift applied from COD onward (the bonus/penalty settles
+ * at hand-over, and the gained/lost operating months are front-loaded there
+ * too). Interpolates within the year. Returns null if it never turns positive.
+ */
+function breakevenOperatingYears(
+  flows: YearlyCashFlow[],
+  pick: (f: YearlyCashFlow) => number,
+  shiftM: number,
+): number | null {
+  const buildRows = flows.filter((f) => f.phase === "construction");
+  const opRows = flows.filter((f) => f.phase === "operations");
+  if (opRows.length === 0) return null;
+
+  // Position at COD: all capex committed, plus the completion shift.
+  let prev = (buildRows.length > 0 ? pick(buildRows[buildRows.length - 1]) : 0) + shiftM;
+  let prevYear = 0;
+
+  for (const f of opRows) {
+    const cur = pick(f) + shiftM;
+    if (cur >= 0) {
+      if (prev >= 0) return prevYear;
+      return prevYear + (0 - prev) / (cur - prev);
+    }
+    prev = cur;
+    prevYear = f.operatingYear;
+  }
+  return null;
+}
+
+/**
  * Model the commissioning-date variance. ROI is measured over a fixed window of
  * 5 years from the PLANNED commercial-operation date (COD):
  *
@@ -409,10 +461,12 @@ export function computeCompletionImpact(
   const shellBase = fiveYearCumulative(flows, (f) => f.shellCumulativeCashFlow);
   const cspBase = fiveYearCumulative(flows, (f) => f.cspCumulativeCashFlow);
 
-  const onTime: PartyRoiPair = {
-    shellRoi5yrPct: (shellBase / shellCapexM) * 100,
-    cspRoi5yrPct: (cspBase / itCapexM) * 100,
-  };
+  const shellCum = (f: YearlyCashFlow) => f.shellCumulativeCashFlow;
+  const cspCum = (f: YearlyCashFlow) => f.cspCumulativeCashFlow;
+
+  const codYears = constructionYearsOf(p);
+  const shellLeaseEndCum = cumulativeAtOperatingYear(flows, p.leaseTermYears, shellCum);
+  const cspLeaseEndCum = cumulativeAtOperatingYear(flows, p.leaseTermYears, cspCum);
 
   const delta = clamp(c.completionDeltaMonths, -12, 18);
   const monthsEarly = delta < 0 ? -delta : 0;
@@ -449,13 +503,35 @@ export function computeCompletionImpact(
   const shellTotalDeltaM = shellRentDeltaM + shellBonusOrPenaltyM;
   const cspTotalDeltaM = cspMarginDeltaM + cspBonusOrPenaltyM;
 
-  const shellScenarioCum = shellBase + shellTotalDeltaM;
-  const cspScenarioCum = cspBase + cspTotalDeltaM;
+  /**
+   * Build one party-pair for a given level shift. Delivering early or late also
+   * moves COD in calendar time, and the lease runs from actual hand-over — so
+   * both the annualization denominator and the breakeven date shift with it.
+   */
+  const sideFor = (shiftMonths: number): PartyRoiPair => {
+    const cod = codYears + shiftMonths / 12;
+    const leaseEndYear = cod + p.leaseTermYears;
+    const shellShift = shiftMonths === 0 ? 0 : shellTotalDeltaM;
+    const cspShift = shiftMonths === 0 ? 0 : cspTotalDeltaM;
 
-  const scenario: PartyRoiPair = {
-    shellRoi5yrPct: (shellScenarioCum / shellCapexM) * 100,
-    cspRoi5yrPct: (cspScenarioCum / itCapexM) * 100,
+    const shellRoiAtLeaseEnd = ((shellLeaseEndCum + shellShift) / shellCapexM) * 100;
+    const cspRoiAtLeaseEnd = ((cspLeaseEndCum + cspShift) / itCapexM) * 100;
+
+    const shellBe = breakevenOperatingYears(flows, shellCum, shellShift);
+    const cspBe = breakevenOperatingYears(flows, cspCum, cspShift);
+
+    return {
+      shellRoi5yrPct: ((shellBase + shellShift) / shellCapexM) * 100,
+      cspRoi5yrPct: ((cspBase + cspShift) / itCapexM) * 100,
+      shellAnnualizedRoiAtLeaseEndPct: shellRoiAtLeaseEnd / Math.max(1, leaseEndYear),
+      cspAnnualizedRoiAtLeaseEndPct: cspRoiAtLeaseEnd / Math.max(1, leaseEndYear),
+      shellBreakevenYears: shellBe === null ? null : cod + shellBe,
+      cspBreakevenYears: cspBe === null ? null : cod + cspBe,
+    };
   };
+
+  const onTime = sideFor(0);
+  const scenario = sideFor(delta);
 
   // Cumulative ROI trajectory across every operating year within the horizon —
   // lets the reader see the on-time vs. scenario gap at 5, 10, 15 years, etc.
@@ -488,19 +564,19 @@ export function computeCompletionImpact(
 
 export const DEFAULT_INPUTS: ProjectInputs = {
   capacityMW: 50,
-  shellCapexPerMW: 11,
+  shellCapexPerMW: 9,
   constructionMonths: 24,
-  baseRentPerMW: 1.7,
+  baseRentPerMW: 1.8,
   rentEscalatorPct: 2,
-  leaseTermYears: 15,
+  leaseTermYears: 10,
   itCapexPerMW: 25,
-  computeRevenuePerMW: 6,
+  computeRevenuePerMW: 3.5,
   platformRevenuePctOfInfra: 200,
   opexPctOfRevenue: 30,
   refreshCycleYears: 5,
   refreshCapexPct: 70,
   horizonYears: 20,
-  postLeaseScenario: "withdraw",
+  postLeaseScenario: "extend",
   postLeaseRentDeltaPct: 10,
 };
 
