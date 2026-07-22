@@ -1,0 +1,31 @@
+# Rendered by the nginx image's envsubst entrypoint at container start.
+# Only variables actually exported into the environment are substituted, so
+# nginx's own $uri / $host stay intact — do not escape them.
+server {
+    listen       ${PORT};
+    server_name  _;
+    root   /usr/share/nginx/html;
+    index  index.html;
+
+    # Publicly hosted: minimal hardening on every response.
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+    add_header X-Frame-Options "SAMEORIGIN" always;
+
+    # Long-cache the fingerprinted assets Vite emits.
+    location /assets/ {
+        expires 1y;
+        add_header Cache-Control "public, immutable" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        try_files $uri =404;
+    }
+
+    # Single-page app: fall back to index.html.
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+
+    gzip on;
+    gzip_types text/css application/javascript image/svg+xml application/json font/woff2;
+    gzip_min_length 1024;
+}

@@ -1,0 +1,19 @@
+# Base file = what actually ships. `web` mirrors the Cloud Run container as
+# closely as a local run can: same image, same $PORT, same nginx config.
+# Local-only conveniences live in docker-compose.override.yml, which Compose
+# merges automatically — use `-f docker-compose.yml` alone to opt out.
+services:
+  # Production build served by nginx. Open http://localhost:8080
+  web:
+    build:
+      context: .
+      target: serve
+    image: dc-economics:latest
+    container_name: dc-economics
+    # Same port the container listens on under Cloud Run, so local reproduces
+    # the deployed configuration rather than a port-mapped variant of it.
+    environment:
+      PORT: "8080"
+    ports:
+      - "8080:8080"
+    restart: unless-stopped

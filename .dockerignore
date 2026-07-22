@@ -1,0 +1,12 @@
+node_modules
+dist
+.git
+.gitignore
+*.log
+Dockerfile
+docker-compose*.yml
+.dockerignore
+DEPLOY.md
+spec.md
+.vscode
+.DS_Store

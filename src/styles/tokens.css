@@ -1,0 +1,137 @@
+/* ==========================================================================
+   Data-Center Partnership Economics — design tokens
+   Palette: navy #003664 + green #64c078, validated CVD-safe in both themes.
+   Theming is token-level: :root defines light; the dark values are declared
+   under BOTH the prefers-color-scheme media query (OS setting) and the
+   [data-theme] scopes (in-page toggle, which must win either way).
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* --- Brand --- */
+  --brand-navy: #003664;
+  --brand-navy-600: #0a4a80;
+  --brand-green: #64c078;
+  --brand-green-ink: #2f9e57; /* green that clears text/UI contrast on light */
+
+  /* --- Series (validated CVD-safe, brand-derived) --- */
+  --series-shell: #135a9c; /* Shell provider — navy-blue family */
+  --series-csp: #2f9e57; /* CSP — green family */
+  --series-shell-soft: rgba(19, 90, 156, 0.14);
+  --series-csp-soft: rgba(47, 158, 87, 0.14);
+
+  /* --- Neutrals (navy-biased slate, not pure grey) --- */
+  --bg: #f4f7fa;
+  --surface-1: #fbfcfd; /* cards / chart surface */
+  --surface-2: #eef3f8; /* insets, table stripes */
+  --border: #d6e0ea;
+  --border-strong: #b7c6d6;
+
+  --ink: #0f2233; /* primary text */
+  --ink-secondary: #3f5568;
+  --ink-muted: #6b7f92;
+
+  /* --- Status --- */
+  --good: #0ca30c;
+  --warn: #c07d15;
+  --bad: #d03b3b;
+
+  /* --- Charts --- */
+  --grid: #e4ebf2;
+  --zero-line: var(--brand-green-ink);
+
+  /* --- Type ---
+     Thai faces sit *behind* the Latin ones: Poppins/Inter have no Thai glyphs,
+     so Latin keeps rendering in them and only Thai falls through to
+     Prompt/Noto Sans Thai. */
+  --font-display: "Poppins", "Prompt", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", "Noto Sans Thai", system-ui, -apple-system, "Segoe UI",
+    sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  /* --- Space / shape --- */
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow-sm: 0 1px 2px rgba(9, 30, 51, 0.06), 0 1px 1px rgba(9, 30, 51, 0.04);
+  --shadow-md: 0 6px 24px rgba(9, 30, 51, 0.08), 0 1px 2px rgba(9, 30, 51, 0.06);
+  --maxw-prose: 66ch;
+  --maxw-page: 1180px;
+}
+
+/* Dark palette — declared once, shared by media query + toggle scopes. */
+:root[data-theme="dark"],
+:root:where(:not([data-theme="light"])) {
+  /* placeholder to keep specificity ordering; real values below */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) {
+    color-scheme: dark;
+
+    --brand-navy: #0a4d86;
+    --brand-navy-600: #2f79b8;
+    --brand-green: #64c078;
+    --brand-green-ink: #5cc074;
+
+    --series-shell: #4a90d0;
+    --series-csp: #4aa85d;
+    --series-shell-soft: rgba(74, 144, 208, 0.18);
+    --series-csp-soft: rgba(74, 168, 93, 0.18);
+
+    --bg: #0a121b;
+    --surface-1: #0c1620;
+    --surface-2: #12212e;
+    --border: #1e3143;
+    --border-strong: #2c445a;
+
+    --ink: #eef3f7;
+    --ink-secondary: #aebfce;
+    --ink-muted: #7e93a5;
+
+    --good: #35c035;
+    --warn: #e0a83a;
+    --bad: #e66767;
+
+    --grid: #1a2937;
+    --zero-line: #5cc074;
+
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+  }
+}
+
+/* In-page toggle wins over the OS setting in both directions. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --brand-navy: #0a4d86;
+  --brand-navy-600: #2f79b8;
+  --brand-green: #64c078;
+  --brand-green-ink: #5cc074;
+
+  --series-shell: #4a90d0;
+  --series-csp: #4aa85d;
+  --series-shell-soft: rgba(74, 144, 208, 0.18);
+  --series-csp-soft: rgba(74, 168, 93, 0.18);
+
+  --bg: #0a121b;
+  --surface-1: #0c1620;
+  --surface-2: #12212e;
+  --border: #1e3143;
+  --border-strong: #2c445a;
+
+  --ink: #eef3f7;
+  --ink-secondary: #aebfce;
+  --ink-muted: #7e93a5;
+
+  --good: #35c035;
+  --warn: #e0a83a;
+  --bad: #e66767;
+
+  --grid: #1a2937;
+  --zero-line: #5cc074;
+
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 8px 30px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.5);
+}

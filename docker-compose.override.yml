@@ -1,0 +1,39 @@
+# Local-development overlay. Compose merges this on top of docker-compose.yml
+# automatically, so `docker compose up` is the local workflow and
+# `docker compose -f docker-compose.yml up web` is the deployment-parity one.
+#
+#   docker compose up dev     hot-reloading Vite server  → http://localhost:5173
+#   docker compose up web     production nginx build     → http://localhost:8080
+#   docker compose run --rm test          run the Vitest suite once
+#
+services:
+  web:
+    # Don't resurrect the production container on every Docker restart locally.
+    restart: "no"
+
+  # Hot-reloading dev server. Source is bind-mounted; node_modules stays in an
+  # anonymous volume so the container's Linux binaries aren't shadowed by the
+  # host's (which matters on macOS/Windows and under WSL).
+  dev:
+    image: node:20-alpine
+    container_name: dc-economics-dev
+    working_dir: /app
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    environment:
+      # Bind mounts don't always deliver inotify events; poll instead.
+      CHOKIDAR_USEPOLLING: "true"
+    ports:
+      - "5173:5173"
+    volumes:
+      - .:/app
+      - /app/node_modules
+
+  # One-shot test runner, same image and mounts as `dev`.
+  test:
+    image: node:20-alpine
+    working_dir: /app
+    command: sh -c "npm install && npm test"
+    profiles: ["tools"]
+    volumes:
+      - .:/app
+      - /app/node_modules
